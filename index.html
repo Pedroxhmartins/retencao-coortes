@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recompra por coorte · Pedro Martins</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09131e;color:#f4f8fc;font:16px/1.55 system-ui,sans-serif}
+main{width:min(960px,94%);margin:3vh auto;padding-bottom:20px}
+header,footer,.tools,.summary,.group{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:16px 0;color:#acbfd2;font-size:14px}
+a{color:#6ae6ce;text-decoration:none}a:hover{text-decoration:underline}
+header{border-bottom:1px solid #2c3e50}
+header a{letter-spacing:2px;text-transform:uppercase;font:600 14px monospace}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.1;letter-spacing:-.04em;margin:32px 0 8px}
+p{margin:0 0 24px;color:#bdcddd}
+.tools{margin:16px 0}.group{gap:5px}
+button{font:inherit;font-weight:550;font-size:14px;padding:9px 14px;cursor:pointer;color:#d4e2ee;background:#152536;border:1px solid #314457;border-radius:8px}
+button[aria-pressed=true]{color:#092021;background:#6ae6ce;border-color:#6ae6ce}
+button:hover{border-color:#6ae6ce}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd078;outline-offset:2px}
+section{background:#101f2e;border:1px solid #26394b;border-radius:18px;padding:clamp(12px,3vw,30px)}
+.summary{margin-bottom:24px;justify-content:flex-start;gap:5%}
+.summary div{display:grid;color:#bbccdc;font-size:14px}
+strong{font-size:clamp(25px,4vw,40px);font-weight:650;color:white;letter-spacing:-.04em}
+.summary div:first-child strong{color:#6ae6ce}
+table{border-spacing:5px;width:100%;table-layout:fixed;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:center;padding:12px 0;border-radius:6px}
+th{font-weight:550;color:#c6d6e6}th:first-child{text-align:left;width:15%}
+td{font-weight:600;color:#fff}
+td.empty{color:#798da3;background:#152535}
+.active{box-shadow:inset 0 0 0 2px #81f9df}
+thead .active{color:#81f9df;box-shadow:none}
+small{display:block;color:#b9ccdc;margin-top:16px}
+#note{color:#d4e6ec;margin:18px 0 0;border-top:1px solid #334253;padding-top:16px}
+@media(max-width:620px){
+table{border-spacing:2px;font-size:clamp(9px,2.75vw,14px)}
+th:first-child{width:16%}th,td{padding:11px 0}
+button{padding:8px 11px}.summary div{font-size:12px}
+.summary{gap:4%}section{padding:10px}
+header,footer{font-size:12px}p{font-size:14px}
+}
+</style>
+<main>
+<header><a href="https://github.com/Pedroxhmartins">Pedro Martins</a><span>Dados simulados · Jan – Jun 2026</span></header>
+<h1>Quem voltou a comprar?</h1>
+<p>Cada linha reúne clientes pelo mês da primeira compra paga. Escolha quantos meses depois você quer observar.</p>
+<div class="tools">
+<div class="group" role="group" aria-label="Meses após a primeira compra" id="months"></div>
+<div class="group" role="group" aria-label="Unidade da tabela"><button id="rates">Taxas</button><button id="counts">Clientes</button></div>
+</div>
+<section>
+<div class="summary" aria-live="polite">
+<div><span id="period"></span><strong id="rate"></strong></div>
+<div>Voltaram<strong id="active"></strong></div>
+<div>Base elegível<strong id="base"></strong></div>
+</div>
+<table aria-label="Clientes por mês de entrada e meses desde a primeira compra">
+<thead></thead><tbody></tbody>
+</table>
+<small>M0 é o mês de entrada. Quanto mais clara a célula, maior a taxa. O traço indica que o período ainda não terminou.</small>
+<p id="note"></p>
+</section>
+<footer><a href="https://github.com/Pedroxhmartins/retencao-coortes">Código e consulta SQL ↗</a><span>Compras canceladas ficam fora do cálculo.</span></footer>
+</main>
+<script>
+const rows = [{"month": "2026-01", "size": 120, "values": [120, 49, 53, 36, 33, 25]}, {"month": "2026-02", "size": 96, "values": [96, 40, 28, 25, 25, null]}, {"month": "2026-03", "size": 145, "values": [145, 67, 66, 60, null, null]}, {"month": "2026-04", "size": 160, "values": [160, 63, 65, null, null, null]}, {"month": "2026-05", "size": 137, "values": [137, 65, null, null, null, null]}, {"month": "2026-06", "size": 185, "values": [185, null, null, null, null, null]}];
+const $ = id => document.getElementById(id);
+const pct = n => (n*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const labels = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+let period = 1, counts = false;
+for(let i=1;i<=5;i++){
+  const b=document.createElement('button');
+  b.textContent='M'+i;
+  b.onclick=()=>{period=i;render()};
+  $('months').append(b);
+}
+$('rates').onclick=()=>{counts=false;render()};
+$('counts').onclick=()=>{counts=true;render()};
+function render(){
+  [...$('months').children].forEach((b,i)=>b.setAttribute('aria-pressed',period===i+1));
+  $('counts').setAttribute('aria-pressed',counts);
+  $('rates').setAttribute('aria-pressed',!counts);
+  const eligible=rows.filter(r=>r.values[period]!=null);
+  const base=eligible.reduce((n,r)=>n+r.size,0);
+  const active=eligible.reduce((n,r)=>n+r.values[period],0);
+  $('period').textContent='Recompra · M'+period;
+  $('rate').textContent=base?pct(active/base):'—';
+  $('base').textContent=base;
+  $('active').textContent=active;
+  $('note').textContent=eligible.length===1
+    ? 'Só a primeira coorte chegou a M'+period+'. A base mudou, por isso a comparação direta entre meses exige cuidado.'
+    : 'Em M'+period+', '+eligible.length+' de '+rows.length+' coortes têm dados. A taxa considera os clientes desses grupos e conta cada pessoa uma vez no mês.';
+  const head=document.querySelector('thead'), body=document.querySelector('tbody');
+  head.replaceChildren();body.replaceChildren();
+  const tr=head.insertRow();
+  function header(row,label,scope){
+    const th=document.createElement('th');
+    th.textContent=label;th.scope=scope;row.append(th);return th;
+  }
+  header(tr,'Início','col');
+  for(let i=0;i<=5;i++) if(i===period)header(tr,'M'+i,'col').className='active';
+                         else header(tr,'M'+i,'col');
+  for(const row of rows){
+    const line=body.insertRow();
+    header(line,labels[Number(row.month.slice(5))-1]+'/'+row.month.slice(2,4),'row');
+    row.values.forEach((v,i)=>{
+      const cell=line.insertCell();
+      if(v===null){cell.className='empty';cell.textContent='—';return}
+      const ratio=v/row.size;
+      cell.textContent=counts?v:(i===0?"100%":pct(ratio));
+      cell.title=v+' de '+row.size+' clientes · '+pct(ratio);
+      cell.style.backgroundColor='hsl(171 58% '+(13+Math.min(ratio,.6)*80)+'%)';
+      if(ratio>=.28)cell.style.color='#061b21';
+      if(i===period)cell.className='active';
+    });
+  }
+}
+render();
+</script>
+</html>
