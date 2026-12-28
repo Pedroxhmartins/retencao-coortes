@@ -2,6 +2,8 @@
 
 **284 de 658 clientes voltaram no mês seguinte à primeira compra.** Isso representa 43,2% da base elegível nos dados fictícios. Em junho entraram mais 185 clientes. Como julho está fora do período observado, esses clientes ainda não entram nessa conta.
 
+[**Abrir o painel interativo**](https://pedroxhmartins.github.io/retencao-coortes/) · [Ver a consulta SQL](coortes.sql)
+
 ### Como ler a matriz
 
 Cada linha agrupa quem fez a primeira compra paga no mesmo mês. M0 representa a entrada. M1 representa o mês seguinte, mesmo que a primeira compra tenha ocorrido no último dia do mês. Uma pessoa pode retornar em M2 mesmo sem ter comprado em M1.
